@@ -41,7 +41,7 @@ export default async function VerifyEmailPage({
 
       {/* Card */}
       <div
-        className="w-full max-w-md rounded-2xl sm:rounded-3xl p-4 sm:p-8"
+        className="w-full max-w-md rounded-2xl sm:rounded-3xl p-3.5 sm:p-8"
         style={{
           background: "rgba(255,255,255,0.03)",
           border: "1px solid rgba(255,255,255,0.08)",

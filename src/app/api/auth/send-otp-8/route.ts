@@ -60,7 +60,7 @@ export async function POST(request: Request) {
       const resend = new Resend(resendApiKey);
       const { error: sendError } = await resend.emails.send({
         from: "Must-b Academy <noreply@mustbacademy.com>",
-        to: email,
+        to: [email],
         subject: "Must-b Academy - 8 Haneli E-posta Doğrulama Kodunuz",
         html: `
           <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; border-radius: 10px;">

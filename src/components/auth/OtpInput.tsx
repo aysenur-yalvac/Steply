@@ -222,10 +222,6 @@ export default function OtpInput({ email, role = "student" }: { email: string; r
         .otp-shake {
           animation: shake 0.4s ease-in-out;
         }
-        .otp-card {
-          transform-origin: 50% 320%;
-          transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s, background-color 0.2s, box-shadow 0.2s, color 0.2s;
-        }
       `}</style>
 
       <div className="w-16 h-16 rounded-full flex items-center justify-center shrink-0"
@@ -257,56 +253,41 @@ export default function OtpInput({ email, role = "student" }: { email: string; r
         </p>
       )}
 
-      {/* OTP DECK CONTAINER - 8 HANELİ KUTULAR */}
+      {/* OTP GRID CONTAINER - DÜZ VE KAYDIRMA ÇUBUKSUZ 8 HANELİ KUTULAR */}
       <div 
-        className={`flex items-center justify-center gap-1 sm:gap-2 relative my-2 w-full max-w-full overflow-x-auto py-1 ${shake ? "otp-shake" : ""}`}
+        className={`w-full max-w-sm mx-auto grid grid-cols-8 gap-1.5 sm:gap-2 my-2 ${shake ? "otp-shake" : ""}`}
       >
-        {otp.map((digit, i) => {
-          let transform = "";
-          
-          if (loading) {
-            const translateX = (3.5 - i) * 32;
-            transform = `translateX(${translateX}px) translateY(-10px) rotate(0deg) scale(0.9)`;
-          } else {
-            const rotateDeg = (i - 3.5) * 3;
-            transform = `translateY(0px) rotate(${rotateDeg}deg) scale(1)`;
-          }
-
-          return (
-            <input
-              key={i}
-              ref={(el) => { inputRefs.current[i] = el; }}
-              type="text"
-              inputMode="numeric"
-              maxLength={1}
-              value={digit}
-              onChange={(e) => handleChange(i, e.target.value)}
-              onKeyDown={(e) => handleKeyDown(i, e)}
-              onPaste={handlePaste}
-              readOnly={loading}
-              className="otp-card w-8 h-11 sm:w-11 sm:h-14 text-center text-base sm:text-xl font-extrabold rounded-lg sm:rounded-xl outline-none shrink-0"
-              style={{
-                color: loading ? "transparent" : "white",
-                background: "rgba(255,255,255,0.05)",
-                border: "1px solid rgba(255,255,255,0.1)",
-                boxShadow: digit && !loading ? "0 0 10px rgba(160,32,240,0.2)" : "none",
-                borderColor: digit && !loading ? "rgba(160,32,240,0.5)" : "rgba(255,255,255,0.1)",
-                transform: transform,
-                zIndex: loading ? 8 - Math.abs(3.5 - i) : 1
-              }}
-              onFocus={(e) => {
-                e.currentTarget.style.borderColor = "rgba(160,32,240,0.8)";
-                e.currentTarget.style.boxShadow = "0 0 15px rgba(160,32,240,0.4)";
-                e.currentTarget.style.background = "rgba(255,255,255,0.08)";
-              }}
-              onBlur={(e) => {
-                e.currentTarget.style.borderColor = digit ? "rgba(160,32,240,0.5)" : "rgba(255,255,255,0.1)";
-                e.currentTarget.style.boxShadow = digit ? "0 0 10px rgba(160,32,240,0.2)" : "none";
-                e.currentTarget.style.background = "rgba(255,255,255,0.05)";
-              }}
-            />
-          );
-        })}
+        {otp.map((digit, i) => (
+          <input
+            key={i}
+            ref={(el) => { inputRefs.current[i] = el; }}
+            type="text"
+            inputMode="numeric"
+            maxLength={1}
+            value={digit}
+            onChange={(e) => handleChange(i, e.target.value)}
+            onKeyDown={(e) => handleKeyDown(i, e)}
+            onPaste={handlePaste}
+            readOnly={loading}
+            className="w-full aspect-square max-w-[44px] text-center text-base sm:text-lg font-semibold rounded-lg sm:rounded-xl outline-none transition-all duration-150 mx-auto"
+            style={{
+              color: loading ? "rgba(255,255,255,0.4)" : "white",
+              background: "rgba(255,255,255,0.06)",
+              border: digit ? "1.5px solid rgba(160,32,240,0.6)" : "1px solid rgba(255,255,255,0.12)",
+              boxShadow: digit ? "0 0 10px rgba(160,32,240,0.2)" : "none",
+            }}
+            onFocus={(e) => {
+              e.currentTarget.style.borderColor = "rgba(160,32,240,0.85)";
+              e.currentTarget.style.boxShadow = "0 0 0 2px rgba(160,32,240,0.25)";
+              e.currentTarget.style.background = "rgba(255,255,255,0.1)";
+            }}
+            onBlur={(e) => {
+              e.currentTarget.style.borderColor = digit ? "rgba(160,32,240,0.6)" : "rgba(255,255,255,0.12)";
+              e.currentTarget.style.boxShadow = digit ? "0 0 10px rgba(160,32,240,0.2)" : "none";
+              e.currentTarget.style.background = "rgba(255,255,255,0.06)";
+            }}
+          />
+        ))}
       </div>
 
       {/* Hata veya Bilgi Bildirimi */}

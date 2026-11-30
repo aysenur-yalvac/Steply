@@ -2,10 +2,6 @@
  * Ortak E-posta Doğrulama ve Rol Sınıflandırma Yardımcıları
  */
 
-const ADMIN_DEV_EMAILS = [
-  "aysenuryalvac@gmail.com",
-];
-
 const PERSONAL_EMAIL_DOMAINS = [
   "gmail.com",
   "hotmail.com",
@@ -102,10 +98,6 @@ export function isStudentEmail(email: string): boolean {
 export function isTeacherEmail(email: string): boolean {
   if (!email) return false;
   const normalized = email.toLowerCase().trim();
-
-  if (ADMIN_DEV_EMAILS.includes(normalized)) {
-    return true;
-  }
 
   const atIndex = normalized.lastIndexOf("@");
   if (atIndex <= 0) return false;
