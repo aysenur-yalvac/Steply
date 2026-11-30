@@ -431,6 +431,19 @@ export default function ProjectEditableContent({
     setIsLeaving(true);
     if (typeof window !== "undefined") {
       (window as any).__isLeavingProject = true;
+      try {
+        sessionStorage.setItem("left_project_id", project.id);
+        // Clean any possible active or last project storage keys
+        localStorage.removeItem("activeProjectId");
+        localStorage.removeItem("lastProjectId");
+        localStorage.removeItem("active_project_id");
+        localStorage.removeItem("last_project_id");
+        localStorage.removeItem(`project_read_${project.id}`);
+        sessionStorage.removeItem("activeProjectId");
+        sessionStorage.removeItem("lastProjectId");
+        sessionStorage.removeItem("active_project_id");
+        sessionStorage.removeItem("last_project_id");
+      } catch {}
     }
 
     try {
@@ -441,17 +454,16 @@ export default function ProjectEditableContent({
         setIsLeaving(false);
         if (typeof window !== "undefined") {
           (window as any).__isLeavingProject = false;
+          try {
+            sessionStorage.removeItem("left_project_id");
+          } catch {}
         }
         setShowLeaveModal(false);
       } else {
         toast.success("Projeden başarıyla ayrıldınız");
         setShowLeaveModal(false);
-        router.replace('/dashboard');
-        setTimeout(() => {
-          if (typeof window !== "undefined") {
-            (window as any).__isLeavingProject = false;
-          }
-        }, 3000);
+        router.refresh();
+        window.location.replace("/dashboard");
       }
     } catch (err: any) {
       toast.error(`Ayrılma işlemi başarısız: ${err?.message || "Bilinmeyen hata"}`);
@@ -459,6 +471,9 @@ export default function ProjectEditableContent({
       setIsLeaving(false);
       if (typeof window !== "undefined") {
         (window as any).__isLeavingProject = false;
+        try {
+          sessionStorage.removeItem("left_project_id");
+        } catch {}
       }
       setShowLeaveModal(false);
     }

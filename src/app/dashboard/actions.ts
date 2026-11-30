@@ -506,9 +506,10 @@ export async function addProjectMemberAction(
     console.error('[addProjectMemberAction] Notification error:', e);
   }
 
-  revalidatePath("/dashboard");
-  revalidatePath("/dashboard/projects");
-  revalidatePath(`/dashboard/projects/${projectId}`);
+  revalidatePath("/dashboard", "layout");
+  revalidatePath("/dashboard/projects", "layout");
+  revalidatePath("/projects", "layout");
+  revalidatePath(`/dashboard/projects/${projectId}`, "layout");
   return { success: true };
 }
 
@@ -577,9 +578,10 @@ export async function acceptProjectInviteAction(
     console.error("[acceptProjectInviteAction] Owner notify error:", e);
   }
 
-  revalidatePath("/dashboard");
-  revalidatePath("/dashboard/projects");
-  revalidatePath(`/dashboard/projects/${projectId}`);
+  revalidatePath("/dashboard", "layout");
+  revalidatePath("/dashboard/projects", "layout");
+  revalidatePath("/projects", "layout");
+  revalidatePath(`/dashboard/projects/${projectId}`, "layout");
   return { success: true };
 }
 
@@ -620,9 +622,10 @@ export async function declineProjectInviteAction(
     console.error("[declineProjectInviteAction] Mark read error:", e);
   }
 
-  revalidatePath("/dashboard");
-  revalidatePath("/dashboard/projects");
-  revalidatePath(`/dashboard/projects/${projectId}`);
+  revalidatePath("/dashboard", "layout");
+  revalidatePath("/dashboard/projects", "layout");
+  revalidatePath("/projects", "layout");
+  revalidatePath(`/dashboard/projects/${projectId}`, "layout");
   return { success: true };
 }
 
@@ -667,9 +670,10 @@ export async function removeProjectMemberAction(
       .ilike("link", `%${projectId}%`);
   } catch {}
 
-  revalidatePath("/dashboard");
-  revalidatePath("/dashboard/projects");
-  revalidatePath(`/dashboard/projects/${projectId}`);
+  revalidatePath("/dashboard", "layout");
+  revalidatePath("/dashboard/projects", "layout");
+  revalidatePath("/projects", "layout");
+  revalidatePath(`/dashboard/projects/${projectId}`, "layout");
   return { success: true };
 }
 

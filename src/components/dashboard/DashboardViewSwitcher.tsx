@@ -471,15 +471,27 @@ export default function DashboardViewSwitcher({
   const activeCount = filters.status.length + filters.priority.length + filters.tags.length
     + (filters.studentSearch.trim() ? 1 : 0);
 
+  // Ayrılınan proje hafızadaysa ortak projeler listesinden derhal filtrele
+  const activeCollaboratorProjects = useMemo(() => {
+    let leftId: string | null = null;
+    if (typeof window !== "undefined") {
+      try {
+        leftId = sessionStorage.getItem("left_project_id");
+      } catch {}
+    }
+    if (!leftId) return collaboratorProjects ?? [];
+    return (collaboratorProjects ?? []).filter((cp: any) => cp.id !== leftId);
+  }, [collaboratorProjects]);
+
   // Öğrenci görünümünde üstteki ana pano ve liste yalnızca kullanıcının kendi oluşturduğu projeleri içermelidir
   const ownProjects = useMemo(() => {
     if (isTeacher || !currentUserId) return projects;
-    const collabIdSet = new Set((collaboratorProjects ?? []).map((cp: any) => cp.id));
+    const collabIdSet = new Set((activeCollaboratorProjects ?? []).map((cp: any) => cp.id));
     return projects.filter((p: any) => {
       const ownerId = p.student_id || p.owner_id || p.user_id;
       return ownerId === currentUserId && !collabIdSet.has(p.id);
     });
-  }, [projects, isTeacher, currentUserId, collaboratorProjects]);
+  }, [projects, isTeacher, currentUserId, activeCollaboratorProjects]);
 
   const filteredProjects = useMemo(
     () => applyFilters(ownProjects, filters),
@@ -676,7 +688,7 @@ export default function DashboardViewSwitcher({
         </div>
       )}
       {/* ── Ortak Olduğum Projeler ─────────────────────────────────────── */}
-      {collaboratorProjects && collaboratorProjects.length > 0 && (
+      {activeCollaboratorProjects && activeCollaboratorProjects.length > 0 && (
         <div className="mt-8">
           {!isTeacher && <div className="h-px w-full bg-slate-100 dark:bg-slate-800/50 mb-6" />}
 
@@ -705,7 +717,7 @@ export default function DashboardViewSwitcher({
               >
                 {viewMode === "kanban" ? (
                   <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-                    {collaboratorProjects.map((p: any) => (
+                    {activeCollaboratorProjects.map((p: any) => (
                       <ProjectCard
                         key={p.id}
                         project={p}
@@ -716,7 +728,7 @@ export default function DashboardViewSwitcher({
                     ))}
                   </div>
                 ) : (
-                  <ListView projects={collaboratorProjects} isTeacher={isTeacher} showOwner />
+                  <ListView projects={activeCollaboratorProjects} isTeacher={isTeacher} showOwner />
                 )}
               </motion.div>
             </AnimatePresence>

@@ -18,20 +18,49 @@ export default function RealtimeSyncProvider({
   const lastFocusRefreshRef = useRef<number>(0);
 
   const scheduleRouterRefresh = useCallback(() => {
-    if (typeof window !== "undefined" && (window as any).__isLeavingProject) {
-      return;
+    if (typeof window !== "undefined") {
+      if ((window as any).__isLeavingProject) return;
+      try {
+        const leftId = sessionStorage.getItem("left_project_id");
+        if (leftId && window.location.pathname.includes(leftId)) return;
+      } catch {}
     }
     if (refreshTimerRef.current) {
       clearTimeout(refreshTimerRef.current);
     }
     refreshTimerRef.current = setTimeout(() => {
       refreshTimerRef.current = null;
-      if (typeof window !== "undefined" && (window as any).__isLeavingProject) {
-        return;
+      if (typeof window !== "undefined") {
+        if ((window as any).__isLeavingProject) return;
+        try {
+          const leftId = sessionStorage.getItem("left_project_id");
+          if (leftId && window.location.pathname.includes(leftId)) return;
+        } catch {}
       }
       router.refresh();
     }, 300);
   }, [router]);
+
+  // Projeden ayrılma koruması: Kullanıcı ayrıldığı projenin içine geri atılmasın
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const leftId = sessionStorage.getItem("left_project_id");
+      if (leftId) {
+        if (window.location.pathname.includes(leftId)) {
+          window.location.replace("/dashboard");
+          return;
+        }
+        // Dashboard üzerindeyse 10 saniye sonra güvenle temizle
+        if (window.location.pathname === "/dashboard") {
+          const timer = setTimeout(() => {
+            sessionStorage.removeItem("left_project_id");
+          }, 10000);
+          return () => clearTimeout(timer);
+        }
+      }
+    } catch {}
+  }, []);
 
   useEffect(() => {
     if (!userId) return;
