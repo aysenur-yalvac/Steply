@@ -4,19 +4,6 @@ import { Resend } from "resend";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { validateRoleAndEmail } from "@/lib/email-validation";
 
-const RESEND_TEST_MODE_ERROR =
-  "E-posta servisi şu an test modundadır; domain doğrulaması tamamlanana kadar yalnızca yönetici e-posta adresine doğrulama kodu gönderilebilir.";
-
-function isResendTestModeError(msg?: string | null): boolean {
-  if (!msg) return false;
-  const lower = msg.toLowerCase();
-  return (
-    lower.includes("you can only send testing emails") ||
-    lower.includes("testing emails to your own email address") ||
-    lower.includes("only send testing emails")
-  );
-}
-
 export async function POST(request: Request) {
   try {
     const body = await request.json();
@@ -27,10 +14,10 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "E-posta gerekli." }, { status: 400 });
     }
 
-    const email = String(rawEmail).trim().toLowerCase();
+    const cleanEmail = String(rawEmail).trim().toLowerCase();
 
     if (requestedRole) {
-      const roleCheck = validateRoleAndEmail(email, requestedRole);
+      const roleCheck = validateRoleAndEmail(cleanEmail, requestedRole);
       if (!roleCheck.valid) {
         return NextResponse.json({ error: roleCheck.error }, { status: 400 });
       }
@@ -39,28 +26,29 @@ export async function POST(request: Request) {
     const supabaseAdmin = createAdminClient();
 
     // 1. Önceki kodları temizle ve tek bir 8 haneli OTP üretip kaydet (RLS'e takılmadan)
-    await supabaseAdmin.from("email_otp_codes").delete().ilike("email", email);
+    await supabaseAdmin.from("email_otp_codes").delete().ilike("email", cleanEmail);
 
     const code = crypto.randomInt(10000000, 99999999).toString();
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
 
     const { error: dbError } = await supabaseAdmin
       .from("email_otp_codes")
-      .insert([{ email, code, expires_at: expiresAt }]);
+      .insert([{ email: cleanEmail, code, expires_at: expiresAt }]);
 
     if (dbError) {
       console.error("[send-otp-8] DB insert error:", dbError);
       throw new Error("Kod veritabanina kaydedilemedi.");
     }
 
-    // 2. E-posta Gonderimi
+    // 2. E-posta Gonderimi (Yalnızca formda girilen adrese tekil olarak)
     const resendApiKey = process.env.RESEND_API_KEY;
 
     if (resendApiKey) {
+      console.log("[AUTH-MAIL] Sending OTP strictly to:", cleanEmail);
       const resend = new Resend(resendApiKey);
       const { error: sendError } = await resend.emails.send({
         from: "Must-b Academy <noreply@mustbacademy.com>",
-        to: [email],
+        to: cleanEmail,
         subject: "Must-b Academy - 8 Haneli E-posta Doğrulama Kodunuz",
         html: `
           <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; border-radius: 10px;">
@@ -79,33 +67,19 @@ export async function POST(request: Request) {
       if (sendError) {
         const rawResendMsg = `${sendError.name ? `[${sendError.name}] ` : ""}${sendError.message || JSON.stringify(sendError)}`;
         console.error("Resend API Error Detail:", sendError);
-        if (isResendTestModeError(sendError.message)) {
-          return NextResponse.json(
-            { error: `${RESEND_TEST_MODE_ERROR} (Resend: ${rawResendMsg})`, details: sendError },
-            { status: 403 }
-          );
-        }
         return NextResponse.json(
-          { error: `Resend hatası: ${rawResendMsg}`, details: sendError },
+          { error: `E-posta gönderilemedi: ${rawResendMsg}`, details: sendError },
           { status: 500 }
         );
       }
     } else {
-      // 3. Fallback / Dev Mode
-      console.log(`\n=================================\nDEV OTP [${email}]: ${code}\n=================================\n`);
+      // Dev Mode fallback
+      console.log(`\n=================================\nDEV OTP [${cleanEmail}]: ${code}\n=================================\n`);
     }
 
     return NextResponse.json({ success: true, message: "Kod basariyla gonderildi." });
   } catch (err: any) {
     console.error("send-otp-8 Error:", err);
-    const msg = err?.message || "Bilinmeyen hata";
-    if (isResendTestModeError(msg)) {
-      return NextResponse.json(
-        { error: `${RESEND_TEST_MODE_ERROR} (Detay: ${msg})` },
-        { status: 403 }
-      );
-    }
-    return NextResponse.json({ error: msg }, { status: 500 });
+    return NextResponse.json({ error: err?.message || "Bilinmeyen hata" }, { status: 500 });
   }
 }
-

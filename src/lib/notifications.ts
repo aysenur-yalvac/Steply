@@ -113,9 +113,10 @@ export async function sendResendEmail(params: {
     const fromAddress =
       process.env.RESEND_FROM_EMAIL ||
       "Must-b Academy <noreply@mustbacademy.com>";
+    const cleanTo = params.to.trim().toLowerCase();
     const { error } = await resend.emails.send({
       from: fromAddress,
-      to: [params.to],
+      to: cleanTo,
       subject: params.subject,
       html: params.html,
     });

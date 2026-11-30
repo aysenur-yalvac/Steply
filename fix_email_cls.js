@@ -7,21 +7,10 @@ const content = `/**
  * Kurumsal e-posta domain'ine gore otomatik rol ve status atar.
  */
 
-// Gelistirici / Admin E-posta Izin Listesi
-// Bu e-postalar kurumsal domain olmasa dahi otomatik olarak "teacher" rolü alir.
-const ADMIN_DEV_EMAILS = [
-  "aysenuryalvac@gmail.com",
-];
-
 export function isTeacherEmail(email: string): boolean {
   if (!email) return false;
   
   const normalized = email.toLowerCase().trim();
-
-  // 1. Gelistirici / Admin Kontrolu (Whitelist - istisna)
-  if (ADMIN_DEV_EMAILS.includes(normalized)) {
-    return true;
-  }
 
   // 2. Ogrenci uzantilari kesinlikle ogretmen OLMAMALIDIR
   if (normalized.includes(".ogr.") || normalized.includes("ogrenci.") || normalized.includes("student.")) {

@@ -181,101 +181,12 @@ export async function POST(request: Request) {
       }
     }
   } else {
-    const supabase = createServerClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-      {
-        cookies: {
-          getAll: () => cookieStore.getAll(),
-          setAll: (cookiesToSet) => {
-            try {
-              cookiesToSet.forEach(({ name, value, options }) =>
-                cookieStore.set(name, value, options)
-              );
-            } catch {}
-          },
-        },
-      }
+    // SUPABASE_SERVICE_ROLE_KEY olmadan signUp çağrılırsa Supabase varsayılan doğrulama e-postası tetiklenir (çift mail riski).
+    console.error("[register] SUPABASE_SERVICE_ROLE_KEY eksik. Çift e-posta gönderimini önlemek için Admin API zorunludur.");
+    return NextResponse.redirect(
+      `${origin}/auth/register?error=${encodeURIComponent("Sunucu yapılandırma hatası: Yönetici anahtarı eksik.")}`,
+      { status: 303 }
     );
-
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        emailRedirectTo: `${origin}/auth/callback`,
-        data: {
-          full_name: fullName,
-          role: finalRole,
-          institution: institution,
-          university: institution,
-          teacher_status: teacherStatus,
-          email_verified: false,
-        },
-      },
-    });
-
-    if (error) {
-      const rawMsg = error.message || "";
-      const lowerMsg = rawMsg.toLowerCase();
-      const lowerCode = ((error as any).code || "").toLowerCase();
-      let trError = rawMsg;
-
-      if (lowerMsg.includes("already registered") || lowerMsg.includes("user already registered")) {
-        trError = "Bu e-posta adresi zaten kayıtlı.";
-      } else if (lowerMsg.includes("password should be")) {
-        trError = "Şifre en az 6 karakter olmalıdır.";
-      } else if (
-        lowerMsg.includes("for security purposes") ||
-        lowerMsg.includes("rate limit") ||
-        lowerMsg.includes("over_email_send_rate_limit") ||
-        lowerMsg.includes("too many requests") ||
-        lowerCode === "over_email_send_rate_limit" ||
-        (error as any).status === 429
-      ) {
-        trError = "Güvenlik nedeniyle lütfen 1 dakika bekleyip tekrar deneyin.";
-      }
-
-      return NextResponse.redirect(
-        `${origin}/auth/register?error=${encodeURIComponent(trError)}`,
-        { status: 303 }
-      );
-    }
-
-    // Supabase returns identities: [] if user already exists
-    if (data.user && data.user.identities && data.user.identities.length === 0) {
-      const { data: profileCheck } = await supabase
-        .from("profiles")
-        .select("id")
-        .ilike("email", email)
-        .maybeSingle();
-
-      if (profileCheck) {
-        return NextResponse.redirect(
-          `${origin}/auth/login?email=${encodeURIComponent(
-            email
-          )}&error=${encodeURIComponent(
-            "Bu e-posta adresi zaten kayıtlı. Lütfen Giriş Yap sayfasını kullanın."
-          )}`,
-          { status: 303 }
-        );
-      }
-    }
-
-    createdUserId = data.user?.id ?? null;
-
-    if (createdUserId) {
-      const profileUpdate: Record<string, any> = {
-        full_name: fullName,
-        role: finalRole,
-        institution: institution,
-      };
-      if (teacherStatus) profileUpdate.teacher_status = teacherStatus;
-      await supabase.from("profiles").update(profileUpdate).eq("id", createdUserId);
-    }
-
-    if (data.session) {
-      await supabase.auth.signOut();
-    }
   }
 
   // 4. Tek bir 8 haneli OTP üretip Must-b Academy <noreply@mustbacademy.com> üzerinden gönder
