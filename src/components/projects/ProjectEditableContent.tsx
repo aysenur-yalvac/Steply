@@ -446,7 +446,7 @@ export default function ProjectEditableContent({
       } else {
         toast.success("Projeden başarıyla ayrıldınız");
         setShowLeaveModal(false);
-        router.replace('/dashboard/projects');
+        router.replace('/dashboard');
         setTimeout(() => {
           if (typeof window !== "undefined") {
             (window as any).__isLeavingProject = false;

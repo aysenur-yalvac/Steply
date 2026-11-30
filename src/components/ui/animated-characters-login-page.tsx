@@ -1,16 +1,17 @@
 ﻿"use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { classifyEmail, isTeacherEmail } from "@/lib/email-classification";
 import { validateRoleAndEmail, TEACHER_EMAIL_ERROR_MESSAGE } from "@/lib/email-validation";
-import { Sparkles, Eye, EyeOff, GraduationCap, Shield, CheckCircle, Loader2, AlertCircle } from "lucide-react";
+import { Sparkles, Eye, EyeOff, GraduationCap, Shield, CheckCircle, Loader2, AlertCircle, ChevronDown } from "lucide-react";
 import toast from "react-hot-toast";
 import { BackButton } from "@/components/ui/back-button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { createClient } from "@/utils/supabase/client";
 import LegalModal from "@/components/layout/LegalModal";
+import { TURKISH_UNIVERSITIES } from "@/lib/universities";
 
 // â”€â”€ Pupil (tracks mouse, no white eyeball) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 interface PupilProps {
@@ -311,31 +312,71 @@ export default function AnimatedCharactersLoginPage({
 
   // Form state
   const [showPassword, setShowPassword] = useState(false);
-  const [email,        setEmail]        = useState(initialEmail ?? "");
+  const [email,        setEmail]        = useState(!isLogin ? "" : (initialEmail ?? ""));
   const [password,     setPassword]     = useState("");
   const [rememberMe,   setRememberMe]   = useState(false);
   const [role,         setRole]         = useState<"student" | "teacher">(
-    initialEmail && isTeacherEmail(initialEmail) ? "teacher" : "student"
+    isLogin && initialEmail && isTeacherEmail(initialEmail) ? "teacher" : "student"
   );
 
+  // Institution Combobox State
+  const [institutionValue, setInstitutionValue] = useState("");
+  const [institutionOpen, setInstitutionOpen] = useState(false);
+  const institutionRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
-    if (initialEmail) {
-      setEmail(initialEmail);
-      if (isTeacherEmail(initialEmail)) {
-        setRole("teacher");
+    function handleClickOutside(event: MouseEvent) {
+      if (institutionRef.current && !institutionRef.current.contains(event.target as Node)) {
+        setInstitutionOpen(false);
       }
-      return;
     }
-    if (typeof window !== "undefined") {
-      const qEmail = new URLSearchParams(window.location.search).get("email");
-      if (qEmail) {
-        setEmail(qEmail);
-        if (isTeacherEmail(qEmail)) {
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const filteredUniversities = useMemo(() => {
+    const q = institutionValue.trim().toLocaleLowerCase("tr-TR");
+    if (!q) return TURKISH_UNIVERSITIES;
+    const qEn = institutionValue.trim().toLowerCase();
+    return TURKISH_UNIVERSITIES.filter((item) => {
+      const itemTr = item.toLocaleLowerCase("tr-TR");
+      const itemEn = item.toLowerCase();
+      return itemTr.includes(q) || itemEn.includes(qEn);
+    });
+  }, [institutionValue]);
+
+  // Purge any stale cache in register mode
+  useEffect(() => {
+    if (!isLogin && typeof window !== "undefined") {
+      try {
+        localStorage.removeItem("last_login_email");
+        localStorage.removeItem("steply_login_email");
+        sessionStorage.removeItem("last_login_email");
+        sessionStorage.removeItem("steply_login_email");
+      } catch {}
+    }
+  }, [isLogin]);
+
+  useEffect(() => {
+    if (isLogin) {
+      if (initialEmail) {
+        setEmail(initialEmail);
+        if (isTeacherEmail(initialEmail)) {
           setRole("teacher");
+        }
+        return;
+      }
+      if (typeof window !== "undefined") {
+        const qEmail = new URLSearchParams(window.location.search).get("email");
+        if (qEmail) {
+          setEmail(qEmail);
+          if (isTeacherEmail(qEmail)) {
+            setRole("teacher");
+          }
         }
       }
     }
-  }, [initialEmail]);
+  }, [initialEmail, isLogin]);
   const [hovSocial,    setHovSocial]    = useState<string | null>(null);
   const [resetSending, setResetSending] = useState(false);
   const [resetCooldown, setResetCooldown] = useState(0);
@@ -893,30 +934,72 @@ export default function AnimatedCharactersLoginPage({
 
             {/* Institution (register) */}
             {!isLogin && (
-              <div className="flex flex-col gap-1.5">
+              <div ref={institutionRef} className="flex flex-col gap-1.5 relative">
                 <label className="text-[10px] font-bold tracking-widest uppercase" style={{ color: "rgba(255,255,255,0.35)" }}>
                   Kurum <span className="font-normal normal-case tracking-normal text-[9px]" style={{ color: "rgba(255,255,255,0.20)" }}>(opsiyonel)</span>
                 </label>
-                <input
-                  name="institution"
-                  list="institution-suggestions"
-                  placeholder="İstanbul Teknik Üniversitesi"
-                  autoComplete="organization"
-                  className="w-full px-4 py-3 rounded-xl text-sm placeholder:text-slate-600 dark:text-slate-300 outline-none transition-all"
-                  style={INPUT_BASE}
-                  onFocus={(e) => Object.assign(e.currentTarget.style, { ...INPUT_BASE, ...FOCUS_STYLE })}
-                  onBlur={(e)  => Object.assign(e.currentTarget.style, { ...INPUT_BASE, ...BLUR_STYLE })}
-                />
-                <datalist id="institution-suggestions">
-                  <option value="Boğaziçi Üniversitesi" />
-                  <option value="Hacettepe Üniversitesi" />
-                  <option value="İstanbul Teknik Üniversitesi" />
-                  <option value="Kütahya Dumlupınar Üniversitesi" />
-                  <option value="Kütahya Sağlık Bilimleri Üniversitesi" />
-                  <option value="Marmara Üniversitesi" />
-                  <option value="Orta Doğu Teknik Üniversitesi" />
-                  <option value="Yıldız Teknik Üniversitesi" />
-                </datalist>
+                <div className="relative">
+                  <input
+                    name="institution"
+                    type="text"
+                    value={institutionValue}
+                    onChange={(e) => {
+                      setInstitutionValue(e.target.value);
+                      if (!institutionOpen) setInstitutionOpen(true);
+                    }}
+                    onFocus={(e) => {
+                      setInstitutionOpen(true);
+                      Object.assign(e.currentTarget.style, { ...INPUT_BASE, ...FOCUS_STYLE });
+                    }}
+                    onBlur={(e) => Object.assign(e.currentTarget.style, { ...INPUT_BASE, ...BLUR_STYLE })}
+                    placeholder="İstanbul Teknik Üniversitesi veya kurum adı yazın..."
+                    autoComplete="off"
+                    className="w-full pl-4 pr-10 py-3 rounded-xl text-sm placeholder:text-slate-600 dark:text-slate-300 outline-none transition-all"
+                    style={INPUT_BASE}
+                  />
+                  <button
+                    type="button"
+                    tabIndex={-1}
+                    onClick={() => setInstitutionOpen((prev) => !prev)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-white transition-colors"
+                    aria-label="Üniversite listesini aç"
+                  >
+                    <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${institutionOpen ? "rotate-180" : ""}`} />
+                  </button>
+                </div>
+
+                {institutionOpen && (
+                  <div
+                    className="absolute z-50 left-0 right-0 top-full mt-1.5 max-h-60 overflow-y-auto rounded-xl border shadow-2xl backdrop-blur-xl"
+                    style={{
+                      background: "rgba(18, 22, 34, 0.98)",
+                      borderColor: "rgba(255, 255, 255, 0.12)",
+                      boxShadow: "0 10px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.5)"
+                    }}
+                  >
+                    {filteredUniversities.length > 0 ? (
+                      filteredUniversities.map((uni) => (
+                        <button
+                          key={uni}
+                          type="button"
+                          onMouseDown={(e) => {
+                            e.preventDefault();
+                            setInstitutionValue(uni);
+                            setInstitutionOpen(false);
+                          }}
+                          className="w-full text-left px-4 py-2.5 text-xs sm:text-sm text-slate-200 hover:text-white hover:bg-white/10 transition-colors flex items-center gap-2 border-b border-white/[0.04] last:border-b-0"
+                        >
+                          <GraduationCap className="w-3.5 h-3.5 text-purple-400 shrink-0" />
+                          <span className="truncate">{uni}</span>
+                        </button>
+                      ))
+                    ) : (
+                      <div className="px-4 py-3 text-xs text-slate-400 text-center">
+                        Eşleşen üniversite bulunamadı. Kendi kurumunuzu kutuya elle yazmaya devam edebilirsiniz.
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             )}
 

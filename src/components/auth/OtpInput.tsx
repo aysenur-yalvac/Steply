@@ -8,7 +8,7 @@ import { createClient } from "@/utils/supabase/client";
 
 export default function OtpInput({ email, role = "student" }: { email: string; role?: string }) {
   const router = useRouter();
-  const [otp, setOtp] = useState<string[]>(Array(6).fill(""));
+  const [otp, setOtp] = useState<string[]>(Array(8).fill(""));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
@@ -20,9 +20,15 @@ export default function OtpInput({ email, role = "student" }: { email: string; r
 
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
-  // Önceki yarım kalmış oturum/token kalıntılarını temizle ve ilk kutuya odaklan
+  // Önceki yarım kalmış oturum/token kalıntılarını ve önbelleğe alınmış e-postaları temizle
   useEffect(() => {
     try {
+      if (typeof window !== "undefined") {
+        localStorage.removeItem("last_login_email");
+        localStorage.removeItem("steply_login_email");
+        sessionStorage.removeItem("last_login_email");
+        sessionStorage.removeItem("steply_login_email");
+      }
       const supabase = createClient();
       supabase.auth.signOut().catch(() => {});
     } catch {}
@@ -36,8 +42,8 @@ export default function OtpInput({ email, role = "student" }: { email: string; r
   const handleVerify = async (code?: string) => {
     const rawToken = code !== undefined ? code : otp.join("");
     const token = String(rawToken).replace(/\D/g, "").trim();
-    if (token.length !== 6) {
-      setError("Lütfen 6 haneli doğrulama kodunu eksiksiz girin.");
+    if (token.length !== 8) {
+      setError("Lütfen 8 haneli doğrulama kodunu eksiksiz girin.");
       setShake(true);
       setTimeout(() => setShake(false), 400);
       return;
@@ -99,7 +105,7 @@ export default function OtpInput({ email, role = "student" }: { email: string; r
           setError(formatOtpError(rawErr));
           setShake(true);
           setTimeout(() => setShake(false), 400);
-          setOtp(Array(6).fill(""));
+          setOtp(Array(8).fill(""));
           return;
         }
       }
@@ -126,11 +132,11 @@ export default function OtpInput({ email, role = "student" }: { email: string; r
     setOtp(newOtp);
     setError(null);
     
-    if (digit && index < 5) {
+    if (digit && index < 7) {
       inputRefs.current[index + 1]?.focus();
     }
     
-    if (digit && index === 5 && newOtp.every((d) => d !== "")) {
+    if (digit && index === 7 && newOtp.every((d) => d !== "")) {
       setTimeout(() => handleVerify(newOtp.join("")), 50);
     }
   };
@@ -145,20 +151,20 @@ export default function OtpInput({ email, role = "student" }: { email: string; r
       setOtp(newOtp);
     }
     if (e.key === "ArrowLeft" && index > 0) inputRefs.current[index - 1]?.focus();
-    if (e.key === "ArrowRight" && index < 5) inputRefs.current[index + 1]?.focus();
+    if (e.key === "ArrowRight" && index < 7) inputRefs.current[index + 1]?.focus();
   };
 
   const handlePaste = (e: React.ClipboardEvent) => {
     e.preventDefault();
-    const paste = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6);
+    const paste = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 8);
     const newOtp = [...otp];
-    paste.split("").forEach((char, i) => { if (i < 6) newOtp[i] = char; });
+    paste.split("").forEach((char, i) => { if (i < 8) newOtp[i] = char; });
     setOtp(newOtp);
     
-    const nextIndex = Math.min(paste.length, 5);
+    const nextIndex = Math.min(paste.length, 7);
     inputRefs.current[nextIndex]?.focus();
     
-    if (paste.length === 6) {
+    if (paste.length === 8) {
       setTimeout(() => handleVerify(paste), 50);
     }
   };
@@ -232,14 +238,14 @@ export default function OtpInput({ email, role = "student" }: { email: string; r
           <>
             <h1 className="text-2xl font-extrabold text-white mb-2">Kontrol ediliyor...</h1>
             <p className="text-slate-400 text-sm max-w-sm">
-              Bir saniye, 6 haneli kodunuzu doğruluyoruz.
+              Bir saniye, 8 haneli kodunuzu doğruluyoruz.
             </p>
           </>
         ) : (
           <>
             <h1 className="text-2xl font-extrabold text-white mb-2">E-postanızı doğrulayın</h1>
             <p className="text-slate-400 text-sm max-w-sm">
-              <span className="text-purple-300 font-semibold break-all">{email}</span> adresine gönderilen 6 haneli kodu girin.
+              <span className="text-purple-300 font-semibold break-all">{email}</span> adresine gönderilen 8 haneli kodu girin.
             </p>
           </>
         )}
@@ -251,18 +257,18 @@ export default function OtpInput({ email, role = "student" }: { email: string; r
         </p>
       )}
 
-      {/* OTP DECK CONTAINER - 6 HANELİ KUTULAR */}
+      {/* OTP DECK CONTAINER - 8 HANELİ KUTULAR */}
       <div 
-        className={`flex items-center justify-center gap-1.5 sm:gap-2.5 relative my-2 w-full max-w-full ${shake ? "otp-shake" : ""}`}
+        className={`flex items-center justify-center gap-1 sm:gap-2 relative my-2 w-full max-w-full overflow-x-auto py-1 ${shake ? "otp-shake" : ""}`}
       >
         {otp.map((digit, i) => {
           let transform = "";
           
           if (loading) {
-            const translateX = (2.5 - i) * 36;
+            const translateX = (3.5 - i) * 32;
             transform = `translateX(${translateX}px) translateY(-10px) rotate(0deg) scale(0.9)`;
           } else {
-            const rotateDeg = (i - 2.5) * 4;
+            const rotateDeg = (i - 3.5) * 3;
             transform = `translateY(0px) rotate(${rotateDeg}deg) scale(1)`;
           }
 
@@ -278,7 +284,7 @@ export default function OtpInput({ email, role = "student" }: { email: string; r
               onKeyDown={(e) => handleKeyDown(i, e)}
               onPaste={handlePaste}
               readOnly={loading}
-              className="otp-card w-10 h-12 sm:w-12 sm:h-14 text-center text-lg sm:text-2xl font-extrabold rounded-xl outline-none shrink-0"
+              className="otp-card w-8 h-11 sm:w-11 sm:h-14 text-center text-base sm:text-xl font-extrabold rounded-lg sm:rounded-xl outline-none shrink-0"
               style={{
                 color: loading ? "transparent" : "white",
                 background: "rgba(255,255,255,0.05)",
@@ -286,7 +292,7 @@ export default function OtpInput({ email, role = "student" }: { email: string; r
                 boxShadow: digit && !loading ? "0 0 10px rgba(160,32,240,0.2)" : "none",
                 borderColor: digit && !loading ? "rgba(160,32,240,0.5)" : "rgba(255,255,255,0.1)",
                 transform: transform,
-                zIndex: loading ? 6 - Math.abs(2.5 - i) : 1
+                zIndex: loading ? 8 - Math.abs(3.5 - i) : 1
               }}
               onFocus={(e) => {
                 e.currentTarget.style.borderColor = "rgba(160,32,240,0.8)";
@@ -317,7 +323,7 @@ export default function OtpInput({ email, role = "student" }: { email: string; r
         <div
           className="w-full max-w-sm rounded-xl px-4 py-2.5 text-xs text-emerald-300 text-center border border-emerald-500/30 bg-emerald-950/50 shadow-sm"
         >
-          6 haneli kod tekrar gönderildi. Spam/gereksiz klasörünüze de bakınız.
+          8 haneli kod tekrar gönderildi. Spam/gereksiz klasörünüze de bakınız.
         </div>
       )}
 

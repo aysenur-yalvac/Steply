@@ -278,7 +278,7 @@ export async function POST(request: Request) {
     }
   }
 
-  // 4. Tek bir 6 haneli OTP üretip Must-b Academy <noreply@mustbacademy.com> üzerinden gönder
+  // 4. Tek bir 8 haneli OTP üretip Must-b Academy <noreply@mustbacademy.com> üzerinden gönder
   try {
     await fetch(`${origin}/api/auth/send-otp-8`, {
       method: "POST",
