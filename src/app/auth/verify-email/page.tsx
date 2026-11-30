@@ -9,10 +9,15 @@ export default async function VerifyEmailPage({
   searchParams: Promise<{ email?: string; role?: string }>;
 }) {
   const params = await searchParams;
-  const email = params.email;
-  const role = params.role || "student";
+  const rawEmail = params?.email;
+  const role = params?.role || "student";
 
-  if (!email) {
+  if (!rawEmail) {
+    redirect("/auth/register");
+  }
+
+  const cleanEmail = decodeURIComponent(rawEmail).trim().toLowerCase();
+  if (!cleanEmail || !cleanEmail.includes("@") || cleanEmail.length < 5) {
     redirect("/auth/register");
   }
 
@@ -49,7 +54,7 @@ export default async function VerifyEmailPage({
         }}
       >
         <Suspense fallback={null}>
-          <OtpInput email={decodeURIComponent(email)} role={role} />
+          <OtpInput email={cleanEmail} role={role} />
         </Suspense>
       </div>
     </div>

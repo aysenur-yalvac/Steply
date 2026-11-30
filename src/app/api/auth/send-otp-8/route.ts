@@ -7,14 +7,15 @@ import { validateRoleAndEmail } from "@/lib/email-validation";
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const rawEmail = body?.email;
+    const cleanEmail = String(body?.email || '').trim().toLowerCase();
     const requestedRole = body?.role ? String(body.role).trim() : null;
 
-    if (!rawEmail) {
-      return NextResponse.json({ error: "E-posta gerekli." }, { status: 400 });
+    if (!cleanEmail || !cleanEmail.includes('@') || cleanEmail.length < 5) {
+      return NextResponse.json({ error: "Geçerli bir e-posta adresi gerekli." }, { status: 400 });
     }
 
-    const cleanEmail = String(rawEmail).trim().toLowerCase();
+    // Konsol doğrulama günlüğü: E-postanın hedefini sıkı şekilde kaydet
+    console.log('[OTP-8-STRICT] Target:', cleanEmail);
 
     if (requestedRole) {
       const roleCheck = validateRoleAndEmail(cleanEmail, requestedRole);
@@ -44,7 +45,6 @@ export async function POST(request: Request) {
     const resendApiKey = process.env.RESEND_API_KEY;
 
     if (resendApiKey) {
-      console.log("[AUTH-MAIL] Sending OTP strictly to:", cleanEmail);
       const resend = new Resend(resendApiKey);
       const { error: sendError } = await resend.emails.send({
         from: "Must-b Academy <noreply@mustbacademy.com>",
